@@ -89,7 +89,7 @@ jobs:
 
           # jsDelivr minified on the fly; here we generate the .min siblings
           # ourselves so all existing .min URLs keep resolving.
-          # Pre-existing .min.* files (js/sync-address-fonts.min.js) are kept as-is.
+          # A .min.* file committed to the repo is kept as-is (none today).
           npm install --no-save esbuild@0.24
 
           find dist \( -name '*.css' -o -name '*.js' \) ! -name '*.min.css' ! -name '*.min.js' -print0 |

@@ -266,13 +266,40 @@ function fitAll(els) {
   }
 }
 
-window.addEventListener("load", () => {
-  window.DEBUG_DRAW =
-    new URLSearchParams(window.location.search).get("debug_draw") === "true";
-
+// Fit every .fittext element on the page. Each pass starts from the size the
+// previous one set, so three passes settle any rounding the first one leaves.
+function fitPage() {
   for (window.i = 0; i < 3; i++) {
     window.currentWidth = 0;
     fitAll(document.querySelectorAll(".fittext"));
   }
-  window.FITTEXT_COMPLETED = true;
+}
+
+window.addEventListener("load", () => {
+  window.DEBUG_DRAW =
+    new URLSearchParams(window.location.search).get("debug_draw") === "true";
+
+  fitPage();
+
+  // A web font can still be loading at `load`: mave-api appends the agent's
+  // brand font <link> to <head>, and the face is only fetched once layout asks
+  // for it. The fit above then measured the fallback face, and a line meant to
+  // sit on one line wraps once the real face swaps in. So read the status only
+  // after that fit has laid the page out, and if anything is still loading, fit
+  // again once it has arrived. The renderer screenshots as soon as
+  // FITTEXT_COMPLETED is set, so it is set only after the final fit.
+  const fonts = document.fonts;
+  if (!fonts || !fonts.ready || fonts.status === "loaded") {
+    window.FITTEXT_COMPLETED = true;
+    return;
+  }
+
+  const refit = () => {
+    try {
+      fitPage();
+    } finally {
+      window.FITTEXT_COMPLETED = true;
+    }
+  };
+  fonts.ready.then(refit, refit);
 });
